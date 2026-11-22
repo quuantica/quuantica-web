@@ -120,7 +120,7 @@ export default function QuienesSomos() {
               <Metric n="2024" l="Año de fundación" />
               <Metric n="100%" l="Hecho en Colombia" />
               <Metric n="Cloud" l="Infraestructura" />
-              <Metric n="ISO" l="Buenas prácticas" />
+              <Metric n="ISO 27001" l="Lineamientos como referencia" />
             </div>
           </div>
         </motion.div>

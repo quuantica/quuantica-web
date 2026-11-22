@@ -28,7 +28,7 @@ const ITEMS = [
   {
     icon: ShieldCheck,
     title: 'Cumplimiento normativo',
-    desc: 'Alineado con Ley 1581/2012 (Habeas Data), Decreto 1377/2013 y buenas prácticas ISO 27001.',
+    desc: 'Alineado con Ley 1581/2012 (Habeas Data) y Decreto 1377/2013. Aplicamos los lineamientos de ISO 27001 como referencia.',
   },
   {
     icon: Cloud,

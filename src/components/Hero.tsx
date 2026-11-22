@@ -220,7 +220,7 @@ export default function Hero() {
           <BottomStat n="100%" l="Trazabilidad documental" />
           <BottomStat n="24/7" l="Disponibilidad del sistema" />
           <BottomStat n="60+" l="Estándares Res. 0312/2019" />
-          <BottomStat n="ISO" l="Buenas prácticas de seguridad" />
+          <BottomStat n="ISO 27001" l="Lineamientos como referencia" />
         </motion.div>
       </div>
     </section>
