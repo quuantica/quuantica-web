@@ -4,7 +4,7 @@
   "short_name": "Radio-Q",
   "description": "Emisoras de Bogotá",
   "lang": "es-CO",
-  "start_url": "/emisoras",
+  "start_url": "/emisoras?app=1",
   "scope": "/emisoras",
   "display": "standalone",
   "orientation": "portrait",
