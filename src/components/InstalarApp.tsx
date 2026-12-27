@@ -10,6 +10,11 @@ import { useEffect, useState } from 'react';
 type Paso = '' | 'pasos' | 'otra' | 'propia' | 'lista';
 const equipo = () => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : 'pc');
 
+// En Android, si quuantica.com ya está puesta como app, no deja instalar nada más de www.quuantica.com:
+//  se instala desde una dirección aparte (servidor, frontend/rq/).
+const APARTE: Record<string, string> = { '/emisoras': 'campo.quuantica.com/rq/radio.html', '/musica': 'campo.quuantica.com/rq/musica.html' };
+const enChrome = (d: string) => `intent://${d}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://' + d)};end`;
+
 export function useInstalar() {
   const [permiso, setPermiso] = useState<any>(null);
   const [paso, setPaso] = useState<Paso>('');
@@ -27,7 +32,10 @@ export function useInstalar() {
       return setPermiso(null);
     }
     const enApp = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-    setPaso(!enApp ? 'pasos' : new URLSearchParams(location.search).get('app') === '1' ? 'propia' : 'otra');
+    if (enApp && new URLSearchParams(location.search).get('app') === '1') return setPaso('propia');
+    const aparte = APARTE[location.pathname.replace(/\/$/, '')];
+    if (equipo() === 'android' && aparte) { location.href = enApp ? enChrome(aparte) : 'https://' + aparte; if (!enApp) return; }
+    setPaso(enApp ? 'otra' : 'pasos');
   }
   return { pedir, paso, cerrar: () => setPaso('') };
 }
@@ -38,7 +46,7 @@ export function VentanaInstalar({ paso, cerrar, ruta, nombre }: { paso: Paso; ce
   const [copiado, setCopiado] = useState('');
   useEffect(() => { setCopiado(''); }, [paso]);
   if (!paso) return null;
-  const e = equipo(), dir = 'www.quuantica.com' + ruta;
+  const e = equipo(), dir = e === 'android' ? APARTE[ruta] : 'www.quuantica.com' + ruta;
   const copiar = () => navigator.clipboard.writeText('https://' + dir).then(() => setCopiado('Dirección copiada'), () => setCopiado('Escriba ' + dir));
   const pasos = e === 'iphone' ? <p>En Safari, toque <b>Compartir</b> y luego <b>«Agregar a inicio»</b>.</p>
     : e === 'android' ? <p>En Chrome, toque el menú <b>⋮</b> de arriba a la derecha y luego <b>«Instalar aplicación»</b> o <b>«Agregar a pantalla de inicio»</b>.</p>
@@ -51,10 +59,10 @@ export function VentanaInstalar({ paso, cerrar, ruta, nombre }: { paso: Paso; ce
         {paso === 'propia' && <p>En este momento está usando la app <b>{nombre}</b>.</p>}
         {paso === 'pasos' && pasos}
         {paso === 'otra' && (<>
-          <p>Esta ventana es de una app que ya está instalada, y desde aquí no se puede instalar otra. Si ya tiene el icono <b>{nombre}</b>, no necesita hacer nada más.</p>
+          <p>Para instalar {nombre} hay que pasar al navegador.</p>
           {e === 'android' ? (<>
-            <a href={`intent://${dir}#Intent;scheme=https;package=com.android.chrome;end`} style={{ ...boton, background: '#1DB954', color: '#06210F', border: 0 }}>Abrir en Chrome</a>
-            <p style={{ marginTop: 12 }}>Cuando abra Chrome, toque otra vez <b>Instalar</b>.</p>
+            <a href={enChrome(dir)} style={{ ...boton, background: '#1DB954', color: '#06210F', border: 0 }}>Abrir en Chrome</a>
+            <p style={{ marginTop: 12 }}>Cuando abra Chrome, toque <b>Instalar</b>.</p>
           </>) : <p style={{ marginTop: 10 }}>Abra {e === 'iphone' ? 'Safari' : 'Chrome o Edge'}, escriba <b>{dir}</b> y toque otra vez <b>Instalar</b>.</p>}
           <button type="button" onClick={copiar} style={boton}>{copiado || 'Copiar la dirección'}</button>
         </>)}
