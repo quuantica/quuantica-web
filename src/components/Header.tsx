@@ -57,6 +57,16 @@ export default function Header() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-3">
+          {/* Acceso discreto a las emisoras (app personal /emisoras, instalable, con PIN) */}
+          <a
+            href="/emisoras"
+            rel="nofollow"
+            aria-label="Emisoras"
+            title="Radio-Quuantica"
+            className="text-base leading-none opacity-20 hover:opacity-90 transition-opacity select-none cursor-pointer"
+          >
+            📻
+          </a>
           {/* Acceso discreto al reproductor personal (abre la app /musica, instalable) */}
           <a
             href="/musica"
@@ -77,6 +87,16 @@ export default function Header() {
         </div>
 
         <div className="lg:hidden flex items-center gap-1">
+          {/* Acceso a las emisoras en móvil (app /emisoras, instalable, con PIN) */}
+          <a
+            href="/emisoras"
+            rel="nofollow"
+            aria-label="Emisoras"
+            title="Radio-Quuantica"
+            className="text-lg leading-none p-2 cursor-pointer opacity-20 hover:opacity-90"
+          >
+            📻
+          </a>
           {/* Acceso al reproductor en móvil (abre la app /musica, instalable) */}
           <a
             href="/musica"
