@@ -56,6 +56,7 @@ export default function RadioPlayer() {
     return () => { window.removeEventListener('beforeinstallprompt', a); window.removeEventListener('appinstalled', b); };
   }, []);
   async function pedirInstalar() {
+    if (instalada) return decir('Ya la tiene instalada: está usando la app Radio-Q.');
     if (!instalar) return setAyuda(true);
     instalar.prompt();
     try { await instalar.userChoice; } catch {}
@@ -163,14 +164,20 @@ export default function RadioPlayer() {
   const esFav = !!actual && mio.favoritas.includes(actual.id), enLista = !!actual && todas.some((x) => x.id === actual.id);
   const suena = estado === 'sonando' || estado === 'conectando';
 
-  const botonInstalar = !instalada && <button className="rq-inst" type="button" onClick={pedirInstalar}><Ico d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />Instalar en el celular</button>;
+
+  // Siempre visible, al final: no depende de lo que detecte el celular.
+  const iconoInstalar = (
+    <button type="button" className="rq-app1 rq-bajar" onClick={pedirInstalar}>
+      <i aria-hidden="true"><Ico d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></i>
+      <span>Instalar</span>
+    </button>
+  );
 
   return (
     <div className="rq">
       <style>{CSS}</style>
       {!token ? (
         <form className="rq-pin" onSubmit={entrar}>
-          {botonInstalar}
           <Escala f={null} />
           <h1>Radio-Quuantica</h1>
           <label htmlFor="rq-pin">PIN de 4 números</label>
@@ -178,6 +185,7 @@ export default function RadioPlayer() {
             onChange={(e) => { setErr(''); setPin(e.target.value.replace(/\D/g, '').slice(0, 4)); }} />
           <p id="rq-err" role="alert" className="rq-err">{err}</p>
           <button className="rq-si" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+          <div className="rq-fin">{iconoInstalar}</div>
         </form>
       ) : (
         <main className="rq-app">
@@ -202,8 +210,6 @@ export default function RadioPlayer() {
             </div>
           </section>
 
-          {botonInstalar}
-
           <div className="rq-barra">
             <input type="search" placeholder="Buscar emisora o frecuencia" aria-label="Buscar emisora o frecuencia" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
@@ -221,6 +227,7 @@ export default function RadioPlayer() {
                 </li>
               );
             })}
+            {!q && <li key="instalar">{iconoInstalar}</li>}
           </ul>
           {!lista.length && <p className="rq-vacio">Ninguna emisora con esa búsqueda.</p>}
 
@@ -343,7 +350,10 @@ const CSS = `
 .rq-err{color:#FFB4A4;min-height:24px;margin:8px 0}
 .rq-si{background:var(--marfil);color:var(--sepia)!important;font-weight:600!important;border:0;border-radius:10px;padding:13px 18px;width:100%}
 .rq-si:disabled{opacity:.6}
-.rq .rq-inst{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 18px;background:#1DB954;color:#06210F;border:0;border-radius:12px;padding:14px 16px;font-weight:600;font-size:17px}
+.rq-bajar i{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:22%;background:#1DB954;color:#06210F}
+.rq-bajar i svg{width:46%;height:46%}
+.rq-fin{display:flex;justify-content:center;margin-top:34px}
+.rq-fin .rq-app1{width:76px}
 .rq-app{max-width:720px;margin:0 auto;padding:0 16px 32px}
 .rq-dial{position:sticky;top:0;z-index:2;background:var(--marfil);color:var(--sepia);margin:0 -16px;padding:18px 16px 14px;border-radius:0 0 18px 18px;box-shadow:0 10px 24px -12px #000}
 .rq-ahora{display:flex;align-items:center;gap:16px;margin-top:8px;min-height:64px}
