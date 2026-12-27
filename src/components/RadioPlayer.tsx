@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useInstalar, VentanaInstalar } from './InstalarApp';
 
 /**
  * Radio-Quuantica — emisoras de Bogotá, app personal de Isnardo en /emisoras (instalable).
@@ -34,9 +35,6 @@ export default function RadioPlayer() {
   const [editar, setEditar] = useState(false);
   const [buscar, setBuscar] = useState(false);
   const [aviso, setAviso] = useState('');
-  const [instalar, setInstalar] = useState<any>(null);
-  const [otraApp, setOtraApp] = useState<'' | 'android' | 'iphone'>('');
-  const [ayuda, setAyuda] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const quiere = useRef(false);
   const fallas = useRef(0);
@@ -47,26 +45,9 @@ export default function RadioPlayer() {
 
   // ── Instalación ──
   useEffect(() => {
-    const a = (e: any) => { e.preventDefault(); setInstalar(e); };
-    const b = () => { setInstalar(null); decir('Radio-Q quedó instalada. Búsquela entre sus aplicaciones.'); };
-    window.addEventListener('beforeinstallprompt', a);
-    window.addEventListener('appinstalled', b);
     navigator.serviceWorker?.register('/sw-radio.js', { scope: '/emisoras' }).catch(() => {});
-    return () => { window.removeEventListener('beforeinstallprompt', a); window.removeEventListener('appinstalled', b); };
   }, []);
-  async function pedirInstalar() {
-    if (!instalar) {
-      // Una ventana de app puede ser la nuestra (abre con ?app=1) u otra: quuantica.com o la música puestas en el inicio.
-      // Desde otra app el celular no deja instalar: hay que pasar al navegador.
-      const enApp = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-      if (!enApp) return setAyuda(true);
-      if (new URLSearchParams(location.search).get('app') === '1') return decir('Ya está usando la app Radio-Q.');
-      return setOtraApp(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : 'android');
-    }
-    instalar.prompt();
-    try { await instalar.userChoice; } catch {}
-    setInstalar(null);
-  }
+  const instalar = useInstalar();
 
   // ── Entrada con PIN ──
   async function entrar(e: React.FormEvent) {
@@ -172,7 +153,7 @@ export default function RadioPlayer() {
 
   // Siempre visible, al final: no depende de lo que detecte el celular.
   const iconoInstalar = (
-    <button type="button" className="rq-app1 rq-bajar" onClick={pedirInstalar}>
+    <button type="button" className="rq-app1 rq-bajar" onClick={instalar.pedir}>
       <i aria-hidden="true"><Ico d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></i>
       <span>Instalar</span>
     </button>
@@ -248,23 +229,7 @@ export default function RadioPlayer() {
         onPause={() => { if (quiere.current && audio.current && !audio.current.ended && !audio.current.error) parar(); }} />
       {aviso && <div className="rq-aviso" role="status">{aviso}</div>}
       {buscar && <Agregar ya={todas} cerrar={() => setBuscar(false)} agregar={(x) => { guardar({ ...mio, agregadas: [...mio.agregadas, x] }); decir(`${x.n} quedó en su lista.`); }} probar={poner} />}
-      {otraApp && (
-        <Ventana titulo="Falta un paso" cerrar={() => setOtraApp('')}>
-          <p>Está viendo las emisoras dentro de otra app de QUUANTICA, y desde ahí el celular no deja instalar.</p>
-          {otraApp === 'android' ? (<>
-            <a className="rq-si rq-abrir" href="intent://www.quuantica.com/emisoras#Intent;scheme=https;package=com.android.chrome;end">Abrir en Chrome</a>
-            <p>Cuando abra Chrome, baje al final y toque otra vez <b>Instalar</b>.</p>
-          </>) : <p>Abra Safari, escriba <b>www.quuantica.com/emisoras</b>, toque Compartir y luego «Agregar a inicio».</p>}
-          <button className="rq-copiar" onClick={() => navigator.clipboard.writeText('https://www.quuantica.com/emisoras').then(() => decir('Dirección copiada. Péguela en el navegador.'), () => decir('No se pudo copiar. Escriba www.quuantica.com/emisoras'))}>Copiar la dirección</button>
-        </Ventana>
-      )}
-      {ayuda && (
-        <Ventana titulo="Instalar en el celular" cerrar={() => setAyuda(false)}>
-          <p><b>Android (Chrome):</b> toque el menú ⋮ de arriba a la derecha y luego «Instalar aplicación» o «Agregar a pantalla de inicio».</p>
-          <p><b>iPhone (Safari):</b> toque Compartir y luego «Agregar a inicio».</p>
-          <p>Queda con el icono Radio-Q.</p>
-        </Ventana>
-      )}
+      <VentanaInstalar paso={instalar.paso} cerrar={instalar.cerrar} ruta="/emisoras" nombre="Radio-Q" />
     </div>
   );
 }
@@ -418,8 +383,6 @@ const CSS = `
 .rq-vent h2{font-size:26px;margin-bottom:10px}
 .rq-vent p{margin:10px 0}
 .rq-vent .rq-si{margin-top:16px}
-.rq-abrir{display:block;text-align:center;text-decoration:none;background:#1DB954;color:#06210F!important}
-.rq-copiar{width:100%;background:none;border:1px solid var(--linea);border-radius:10px;padding:12px 16px}
 .rq-res{max-height:50vh;overflow-y:auto}
 @media (min-width:600px){.rq-apps{grid-template-columns:repeat(6,1fr)}}
 @media (prefers-reduced-motion:reduce){.rq-logo,.rq-aguja{transition:none}}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useInstalar, VentanaInstalar } from './InstalarApp';
 
 /**
  * Spoty-Quuantica — reproductor personal (estilo Spotify) embebido en la web.
@@ -8,7 +9,8 @@ import { useEffect, useRef, useState } from 'react';
  * Pide la cuenta de administrador (+ código 2FA si aplica) una vez y reproduce
  * la música guardada en el servidor del portal. Solo tú.
  */
-const API = 'https://app.quuantica.com';
+const API = process.env.NEXT_PUBLIC_RADIO_API || 'https://app.quuantica.com'; // la variable solo existe en pruebas locales
+const FLECHA = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
 
 export default function SpotyPlayer({ asPage = false }: { asPage?: boolean }) {
   const [open, setOpen] = useState(asPage);
@@ -16,43 +18,27 @@ export default function SpotyPlayer({ asPage = false }: { asPage?: boolean }) {
   const [pin, setPin] = useState('');
   const [err, setErr] = useState('');
   const [cargando, setCargando] = useState(false);
-  const [deferred, setDeferred] = useState<any>(null);
-  const [instalada, setInstalada] = useState(false);
-  const [ayuda, setAyuda] = useState(false);
+  const instalar = useInstalar();
+  const pedir = useRef(instalar.pedir);
+  pedir.current = instalar.pedir;
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onOpen = () => { setToken(null); setPin(''); setErr(''); setOpen(true); };
     window.addEventListener('spq-open', onOpen);
     (window as any).__spqClose = () => { if (!asPage) setOpen(false); };
-    const onBip = (e: any) => { e.preventDefault(); setDeferred(e); };
-    const onInst = () => { setInstalada(true); setDeferred(null); };
-    window.addEventListener('beforeinstallprompt', onBip);
-    window.addEventListener('appinstalled', onInst);
-    try { if (window.matchMedia('(display-mode: standalone)').matches) setInstalada(true); } catch {}
     if (asPage && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw-spoty.js').catch(() => {});
     }
-    return () => { window.removeEventListener('spq-open', onOpen); window.removeEventListener('beforeinstallprompt', onBip); window.removeEventListener('appinstalled', onInst); };
+    return () => { window.removeEventListener('spq-open', onOpen); };
   }, [asPage]);
-
-  async function instalar() {
-    if (deferred) {
-      deferred.prompt();
-      try { await deferred.userChoice; } catch {}
-      setDeferred(null);
-    } else {
-      setAyuda(true); // navegador sin instalación automática (iPhone, o Android que no lo ofrece): mostrar pasos
-    }
-  }
-  const esIOS = typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
   useEffect(() => {
     if (!open || !token || !boxRef.current) return;
     const cleanup = montarPlayer(boxRef.current, token, () => {
       try { localStorage.removeItem('spq_token'); } catch {}
       setToken(null);
-    }, asPage);
+    }, asPage, () => pedir.current());
     return cleanup;
   }, [open, token, asPage]);
 
@@ -81,37 +67,7 @@ export default function SpotyPlayer({ asPage = false }: { asPage?: boolean }) {
       onClick={(e) => { if (!asPage && e.target === e.currentTarget) setOpen(false); }}
       style={{ position: 'fixed', inset: 0, zIndex: 9999, background: asPage ? '#121212' : 'rgba(0,0,0,.7)', display: 'flex', alignItems: asPage ? 'stretch' : 'center', justifyContent: 'center', padding: asPage ? 0 : '1rem', fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif' }}
     >
-      {!instalada && (
-        <button onClick={instalar}
-          style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 10003, background: '#1DB954', color: '#000', border: 'none', borderRadius: 22, padding: '9px 18px', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,0,0,.5)' }}>
-          📲 Instalar app
-        </button>
-      )}
-      {ayuda && (
-        <div onClick={(e) => { if (e.target === e.currentTarget) setAyuda(false); }}
-          style={{ position: 'fixed', inset: 0, zIndex: 10004, background: 'rgba(0,0,0,.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: '#181818', borderRadius: 12, maxWidth: 340, width: '100%', padding: '1.4rem', color: '#fff' }}>
-            <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 10 }}>📲 Instalar en tu celular</div>
-            {esIOS ? (
-              <div style={{ fontSize: 13.5, lineHeight: 1.6, color: '#d0d0d0' }}>
-                En iPhone (Safari):<br />
-                1. Toca el botón <b>Compartir</b> (el cuadro con la flecha ↑) abajo.<br />
-                2. Baja y toca <b>“Agregar a inicio”</b>.<br />
-                3. Confirma <b>“Agregar”</b>. Quedará el ícono <b>Spoty-Q</b> en tu pantalla.
-              </div>
-            ) : (
-              <div style={{ fontSize: 13.5, lineHeight: 1.6, color: '#d0d0d0' }}>
-                En Android (Chrome):<br />
-                1. Abre el menú <b>⋮</b> (arriba a la derecha).<br />
-                2. Toca <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla de inicio”</b>.<br />
-                3. Confirma. Quedará el ícono <b>Spoty-Q</b> en tu pantalla.
-              </div>
-            )}
-            <button onClick={() => setAyuda(false)}
-              style={{ width: '100%', marginTop: 16, padding: 11, borderRadius: 22, border: 'none', background: '#1DB954', color: '#000', fontWeight: 800, fontSize: 13.5, cursor: 'pointer' }}>Entendido</button>
-          </div>
-        </div>
-      )}
+      <VentanaInstalar paso={instalar.paso} cerrar={instalar.cerrar} ruta="/musica" nombre="Spoty-Q" />
       {!token ? (
         <form onSubmit={pinEntrar} style={{ background: '#181818', borderRadius: 12, width: '100%', maxWidth: 340, padding: '2rem 1.6rem', color: '#fff', boxShadow: '0 30px 80px -30px #000' }}>
           <div style={{ textAlign: 'center', marginBottom: 6 }}>
@@ -127,6 +83,12 @@ export default function SpotyPlayer({ asPage = false }: { asPage?: boolean }) {
             style={{ width: '100%', padding: 13, borderRadius: 24, border: 'none', background: pin.length < 4 ? '#155e34' : '#1DB954', color: '#000', fontWeight: 800, fontSize: 14, cursor: pin.length < 4 ? 'default' : 'pointer', marginTop: 4 }}>
             {cargando ? 'Entrando…' : 'Entrar a mi música'}
           </button>
+          {asPage && (
+            <button type="button" onClick={instalar.pedir} style={{ display: 'block', width: 76, margin: '26px auto 0', padding: 0, border: 0, background: 'none', color: '#fff', fontSize: 13, cursor: 'pointer' }}>
+              <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', aspectRatio: '1', borderRadius: '22%', background: '#1DB954', color: '#06210F', marginBottom: 8 }} dangerouslySetInnerHTML={{ __html: FLECHA }} />
+              Instalar
+            </button>
+          )}
           {!asPage && (
             <button type="button" onClick={() => setOpen(false)}
               style={{ width: '100%', padding: 10, marginTop: 10, borderRadius: 24, border: '1px solid #333', background: 'none', color: '#b3b3b3', fontSize: 13, cursor: 'pointer' }}>Cerrar</button>
@@ -140,7 +102,7 @@ export default function SpotyPlayer({ asPage = false }: { asPage?: boolean }) {
 }
 
 /* ── Reproductor estilo Spotify (vanilla), apuntando al servidor del portal ── */
-function montarPlayer(root: HTMLDivElement, token: string, onAuthFail: () => void, asPage = false): () => void {
+function montarPlayer(root: HTMLDivElement, token: string, onAuthFail: () => void, asPage = false, onInstalar: () => void = () => {}): () => void {
   const w = window as any;
   let COLA: any[] = [], VISTA: any[] = [], LISTAS: any[] = [], vista = 'bib', idx = -1, shuffle = false, repeat = false;
   let motor = 'audio', ytPlayer: any = null, tickTimer: any = null;
@@ -194,7 +156,7 @@ function montarPlayer(root: HTMLDivElement, token: string, onAuthFail: () => voi
   }
 
   root.innerHTML =
-    '<div style="background:#121212;' + (asPage ? 'height:100vh;max-height:100vh;border-radius:0;' : 'height:100%;border-radius:12px;') + 'width:100%;display:flex;flex-direction:column;overflow:hidden;color:#fff;box-shadow:0 30px 80px -30px #000;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,system-ui,sans-serif;">' +
+    '<div style="background:#121212;' + (asPage ? 'height:100%;border-radius:0;' : 'height:100%;border-radius:12px;') + 'width:100%;display:flex;flex-direction:column;overflow:hidden;color:#fff;box-shadow:0 30px 80px -30px #000;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,system-ui,sans-serif;">' +
       // top bar
       '<div style="display:flex;align-items:center;gap:10px;padding:14px 16px 10px;">' +
         '<div style="width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#1DB954,#0c6b30);display:flex;align-items:center;justify-content:center;font-size:15px;">🎵</div>' +
@@ -212,7 +174,7 @@ function montarPlayer(root: HTMLDivElement, token: string, onAuthFail: () => voi
       // tracks
       '<div id="spq-bib" class="spq-bib" style="flex:1;overflow-y:auto;padding:2px 10px 12px;"></div>' +
       // now playing bar
-      '<div style="background:#181818;border-top:1px solid #282828;padding:10px 14px;">' +
+      '<div style="background:#181818;border-top:1px solid #282828;flex-shrink:0;padding:10px 14px calc(18px + env(safe-area-inset-bottom, 0px));">' +
         '<div style="display:flex;align-items:center;gap:10px;">' +
           '<div id="spq-nowcov">' + cover('', 44) + '</div>' +
           '<div style="flex:1;min-width:0;"><div id="spq-tit" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nada sonando</div><div id="spq-art" style="font-size:11px;color:#b3b3b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div></div>' +
@@ -344,11 +306,12 @@ function montarPlayer(root: HTMLDivElement, token: string, onAuthFail: () => voi
           '<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (son ? '#1DB954' : '#fff') + ';">' + esc(c.titulo) + '</div><div style="font-size:11.5px;color:#b3b3b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(c.artista || '—') + (c.album ? ' • ' + esc(c.album) : '') + '</div></div>' +
           '<span style="font-size:11px;color:#b3b3b3;">' + (c.duracion ? fmt(c.duracion) : '') + '</span>' +
           '<div class="spq-actions">' + acc + '</div></div>';
-      }).join('');
+      }).join('') + (asPage ? '<button onclick="spqInstalar()" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px 8px 7px;background:none;border:0;color:#fff;font-family:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;"><span style="width:44px;height:44px;border-radius:10px;background:#1DB954;color:#06210F;display:grid;place-items:center;">' + FLECHA.replace(/34/g, '24') + '</span>Instalar</button>' : '');
     } catch (e) { if (b && (e as any).message !== 'auth') b.innerHTML = '<div style="color:#e88;font-size:12px;padding:1rem;">Error al cargar.</div>'; }
   }
 
   // handlers globales (los usan los onclick del HTML)
+  w.spqInstalar = onInstalar;
   w.spqVer = (v: string) => { vista = v; listasCargar(); render(); };
   w.spqPlayVista = (i: number) => { if (i < 0 || i >= VISTA.length) return; COLA = VISTA.slice(); tocar(i); };
   w.spqReproducirLista = () => { if (VISTA.length) { COLA = VISTA.slice(); tocar(0); } };
