@@ -93,7 +93,7 @@ export default function Header() {
             rel="nofollow"
             aria-label="Emisoras"
             title="Radio-Quuantica"
-            className="text-lg leading-none p-2 cursor-pointer opacity-20 hover:opacity-90"
+            className="text-lg leading-none p-2 cursor-pointer text-brand-100/50 hover:text-brand-100"
           >
             📻
           </a>

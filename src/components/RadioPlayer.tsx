@@ -163,13 +163,14 @@ export default function RadioPlayer() {
   const esFav = !!actual && mio.favoritas.includes(actual.id), enLista = !!actual && todas.some((x) => x.id === actual.id);
   const suena = estado === 'sonando' || estado === 'conectando';
 
-  const botonInstalar = !instalada && <button className="rq-inst" onClick={pedirInstalar}>Instalar en este equipo</button>;
+  const botonInstalar = !instalada && <button className="rq-inst" type="button" onClick={pedirInstalar}><Ico d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />Instalar en el celular</button>;
 
   return (
     <div className="rq">
       <style>{CSS}</style>
       {!token ? (
         <form className="rq-pin" onSubmit={entrar}>
+          {botonInstalar}
           <Escala f={null} />
           <h1>Radio-Quuantica</h1>
           <label htmlFor="rq-pin">PIN de 4 números</label>
@@ -177,7 +178,6 @@ export default function RadioPlayer() {
             onChange={(e) => { setErr(''); setPin(e.target.value.replace(/\D/g, '').slice(0, 4)); }} />
           <p id="rq-err" role="alert" className="rq-err">{err}</p>
           <button className="rq-si" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
-          {botonInstalar}
         </form>
       ) : (
         <main className="rq-app">
@@ -201,6 +201,8 @@ export default function RadioPlayer() {
               <button className={'rq-dormir' + (hasta ? ' on' : '')} onClick={dormir} disabled={!suena} aria-label={hasta ? `Se apaga en ${faltan} minutos` : 'Dormir: apagar solo'} title="Se apaga solo a los 15, 30, 60 o 90 minutos">{hasta ? `${faltan} min` : 'Dormir'}</button>
             </div>
           </section>
+
+          {botonInstalar}
 
           <div className="rq-barra">
             <input type="search" placeholder="Buscar emisora o frecuencia" aria-label="Buscar emisora o frecuencia" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -226,7 +228,6 @@ export default function RadioPlayer() {
             <button onClick={() => setBuscar(true)}>Agregar emisora</button>
             <button aria-pressed={editar} onClick={() => setEditar(!editar)}>{editar ? 'Listo' : 'Quitar emisoras'}</button>
             {editar && mio.ocultas.length > 0 && <button onClick={() => guardar({ ...mio, ocultas: [] })}>Recuperar las quitadas ({mio.ocultas.length})</button>}
-            {botonInstalar}
           </footer>
         </main>
       )}
@@ -342,7 +343,7 @@ const CSS = `
 .rq-err{color:#FFB4A4;min-height:24px;margin:8px 0}
 .rq-si{background:var(--marfil);color:var(--sepia)!important;font-weight:600!important;border:0;border-radius:10px;padding:13px 18px;width:100%}
 .rq-si:disabled{opacity:.6}
-.rq-inst{margin-top:14px;background:none;border:1px solid var(--linea);border-radius:10px;padding:12px 16px}
+.rq .rq-inst{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 18px;background:#1DB954;color:#06210F;border:0;border-radius:12px;padding:14px 16px;font-weight:600;font-size:17px}
 .rq-app{max-width:720px;margin:0 auto;padding:0 16px 32px}
 .rq-dial{position:sticky;top:0;z-index:2;background:var(--marfil);color:var(--sepia);margin:0 -16px;padding:18px 16px 14px;border-radius:0 0 18px 18px;box-shadow:0 10px 24px -12px #000}
 .rq-ahora{display:flex;align-items:center;gap:16px;margin-top:8px;min-height:64px}
@@ -386,7 +387,6 @@ const CSS = `
 .rq-quitar:disabled{opacity:.6;cursor:default}
 .rq-vacio{color:var(--suave);margin:14px 0}
 .rq-pie{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-.rq-pie .rq-inst{margin:0}
 .rq-aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--marfil);color:var(--sepia);padding:11px 18px;border-radius:10px;z-index:6;max-width:calc(100% - 32px)}
 .rq-velo{position:fixed;inset:0;z-index:5;background:rgba(4,14,17,.75);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 16px}
 .rq-vent{background:var(--fondo);border:1px solid var(--linea);border-radius:16px;padding:20px;width:min(520px,100%)}
